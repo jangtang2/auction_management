@@ -23,27 +23,64 @@ export function useAuth() {
   const supabase = createClient()
 
   useEffect(() => {
+    let mounted = true
+
     // 현재 세션 확인
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setUser(session?.user ?? null)
+    const checkSession = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession()
 
-      if (session?.user) {
-        // 프로필 조회
-        const { data } = await supabase
-          .from('user_profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .single()
+        if (!mounted) return
 
-        setProfile(data)
+        if (error) {
+          console.error('Session error:', error)
+          setUser(null)
+          setProfile(null)
+          setLoading(false)
+          return
+        }
+
+        setUser(session?.user ?? null)
+
+        if (session?.user) {
+          // 프로필 조회
+          const { data, error: profileError } = await supabase
+            .from('user_profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .single()
+
+          if (profileError) {
+            console.error('Profile error:', profileError)
+          }
+
+          if (mounted) {
+            setProfile(data)
+          }
+        } else {
+          setProfile(null)
+        }
+      } catch (error) {
+        console.error('Session check error:', error)
+        if (mounted) {
+          setUser(null)
+          setProfile(null)
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false)
+        }
       }
+    }
 
-      setLoading(false)
-    })
+    checkSession()
 
     // 인증 상태 변경 리스너
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      async (event, session) => {
+        console.log('Auth state changed:', event, session)
+        if (!mounted) return
+
         setUser(session?.user ?? null)
 
         if (session?.user) {
@@ -53,16 +90,22 @@ export function useAuth() {
             .eq('id', session.user.id)
             .single()
 
-          setProfile(data)
+          if (mounted) {
+            setProfile(data)
+          }
         } else {
-          setProfile(null)
+          if (mounted) {
+            setProfile(null)
+          }
         }
-
-        setLoading(false)
       }
     )
 
-    return () => subscription.unsubscribe()
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const logout = async () => {
