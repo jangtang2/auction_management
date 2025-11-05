@@ -609,17 +609,13 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
               <div className="flex items-center gap-3">
                 <div className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-md">
                   <span className="text-xs text-gray-500">
-                    색상({getQualityScore(colorQuality)}) + 점도({getQualityScore(viscosityQuality)}) + 구멍기({getQualityScore(holesQuality)}) =
-                  </span>
-                  <span className="ml-2 text-sm font-semibold text-gray-900">
-                    {calculateTotalScore()}점 / 9점
+                    색상({getQualityScore(colorQuality)}) + 점도({getQualityScore(viscosityQuality)}) + 구멍기({getQualityScore(holesQuality)}) = {calculateTotalScore()}점
                   </span>
                 </div>
-                <div className="px-4 py-2 bg-gray-50 border-2 border-gray-300 rounded-md min-w-[80px] text-center">
-                  <div className="text-xs text-gray-500 mb-1">등급</div>
-                  <div className="text-xl font-bold text-gray-900">
-                    {getTotalGrade()}
-                  </div>
+                <div className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-md">
+                  <span className="text-sm font-medium text-gray-700">
+                    등급: {getTotalGrade()}
+                  </span>
                 </div>
               </div>
             </div>
