@@ -34,11 +34,20 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
   const [buyer, setBuyer] = useState("");
   const [seaweedTypes, setSeaweedTypes] = useState<string[]>([]);
   const [otherSeaweedType, setOtherSeaweedType] = useState("");
-  const [purchaseMethods, setPurchaseMethods] = useState<string[]>([]);
+  const [purchaseMethod, setPurchaseMethod] = useState("");
+  const [dashboardImage, setDashboardImage] = useState<File | null>(null);
+  const [dashboardImagePreview, setDashboardImagePreview] = useState<string>("");
   const [hasDocumentation, setHasDocumentation] = useState(false);
-  const [deliveryDestinations, setDeliveryDestinations] = useState<
-    Array<{ name: string; quantity: string }>
-  >([{ name: "", quantity: "" }]);
+  const [purchaseQuantity, setPurchaseQuantity] = useState("");
+  const [unitPrice, setUnitPrice] = useState("");
+  const [deliveryDestinations, setDeliveryDestinations] = useState({
+    "백사(서천)": "",
+    "은파(서천)": "",
+    "풍수(강진)": "",
+  });
+  const [colorQuality, setColorQuality] = useState("medium");
+  const [viscosityQuality, setViscosityQuality] = useState("medium");
+  const [holesQuality, setHolesQuality] = useState("medium");
   const [transportStartTime, setTransportStartTime] = useState("");
   const [transportEndTime, setTransportEndTime] = useState("");
 
@@ -47,29 +56,72 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
     setBuyer(currentUser);
   }, [currentUser]);
 
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setDashboardImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setDashboardImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeImage = () => {
+    setDashboardImage(null);
+    setDashboardImagePreview("");
+  };
+
   const toggleSeaweedType = (type: string) => {
     setSeaweedTypes((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
     );
   };
 
-  const togglePurchaseMethod = (method: string) => {
-    setPurchaseMethods((prev) =>
-      prev.includes(method)
-        ? prev.filter((m) => m !== method)
-        : [...prev, method]
+  const updateDeliveryQuantity = (location: string, quantity: string) => {
+    setDeliveryDestinations((prev) => ({
+      ...prev,
+      [location]: quantity,
+    }));
+  };
+
+  // 총액 계산
+  const calculateTotalAmount = () => {
+    const quantity = parseFloat(purchaseQuantity) || 0;
+    const price = parseFloat(unitPrice) || 0;
+    return (quantity * price).toLocaleString();
+  };
+
+  // 품질 점수 계산 (상: 3점, 중: 2점, 하: 1점)
+  const getQualityScore = (quality: string) => {
+    switch (quality) {
+      case "high":
+        return 3;
+      case "medium":
+        return 2;
+      case "low":
+        return 1;
+      default:
+        return 2;
+    }
+  };
+
+  // 종합점수 계산
+  const calculateTotalScore = () => {
+    return (
+      getQualityScore(colorQuality) +
+      getQualityScore(viscosityQuality) +
+      getQualityScore(holesQuality)
     );
   };
 
-  const addDeliveryDestination = () => {
-    setDeliveryDestinations([
-      ...deliveryDestinations,
-      { name: "", quantity: "" },
-    ]);
-  };
-
-  const removeDeliveryDestination = (index: number) => {
-    setDeliveryDestinations(deliveryDestinations.filter((_, i) => i !== index));
+  // 종합 등급 계산 (7점 이상: 상, 5점 이상: 중, 4점 이하: 하)
+  const getTotalGrade = () => {
+    const score = calculateTotalScore();
+    if (score >= 7) return "상";
+    if (score >= 5) return "중";
+    return "하";
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -105,6 +157,72 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Dashboard Screenshot Upload */}
+      <Card className="border-border shadow-sm">
+        <CardHeader className="bg-muted/30">
+          <CardTitle className="flex items-center gap-2 text-lg font-semibold text-card-foreground">
+            <FileText className="h-5 w-5 text-secondary" />
+            대시보드 촬영본
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-center w-full">
+              <label
+                htmlFor="dashboard-upload"
+                className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 border-gray-300"
+              >
+                {dashboardImagePreview ? (
+                  <div className="relative w-full h-full p-4">
+                    <img
+                      src={dashboardImagePreview}
+                      alt="대시보드 미리보기"
+                      className="w-full h-full object-contain"
+                    />
+                    <Button
+                      type="button"
+                      onClick={removeImage}
+                      variant="destructive"
+                      size="sm"
+                      className="absolute top-6 right-6"
+                    >
+                      삭제
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                    <svg
+                      className="w-10 h-10 mb-3 text-gray-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                      />
+                    </svg>
+                    <p className="mb-2 text-sm text-gray-500">
+                      <span className="font-semibold">클릭하여 업로드</span> 또는 드래그 앤 드롭
+                    </p>
+                    <p className="text-xs text-gray-500">PNG, JPG (최대 10MB)</p>
+                  </div>
+                )}
+                <input
+                  id="dashboard-upload"
+                  type="file"
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                />
+              </label>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Basic Information */}
       <Card className="border-border shadow-sm">
         <CardHeader className="bg-muted/30">
@@ -218,23 +336,21 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
               <Label className="text-sm font-medium text-foreground">
                 구매방식
               </Label>
-              <div className="flex flex-wrap gap-4">
-                {["직접구매", "위탁구매", "경매", "계약재배"].map((method) => (
-                  <div key={method} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`method-${method}`}
-                      checked={purchaseMethods.includes(method)}
-                      onCheckedChange={() => togglePurchaseMethod(method)}
-                    />
-                    <Label
-                      htmlFor={`method-${method}`}
-                      className="text-sm font-normal text-foreground cursor-pointer"
-                    >
-                      {method}
-                    </Label>
-                  </div>
-                ))}
-              </div>
+              <RadioGroup value={purchaseMethod} onValueChange={setPurchaseMethod}>
+                <div className="flex flex-wrap gap-4">
+                  {["경매", "계약재배", "사매"].map((method) => (
+                    <div key={method} className="flex items-center space-x-2">
+                      <RadioGroupItem value={method} id={`method-${method}`} />
+                      <Label
+                        htmlFor={`method-${method}`}
+                        className="text-sm font-normal text-foreground cursor-pointer"
+                      >
+                        {method}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </RadioGroup>
             </div>
             <div className="space-y-2">
               <Label
@@ -295,6 +411,8 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
                 id="quantity"
                 type="number"
                 placeholder="0"
+                value={purchaseQuantity}
+                onChange={(e) => setPurchaseQuantity(e.target.value)}
                 className="bg-background"
                 required
               />
@@ -326,6 +444,8 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
                 id="unit-price"
                 type="number"
                 placeholder="0"
+                value={unitPrice}
+                onChange={(e) => setUnitPrice(e.target.value)}
                 className="bg-background"
                 required
               />
@@ -337,64 +457,29 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
               >
                 총액 (원)
               </Label>
-              <Input
-                id="total-amount"
-                type="number"
-                placeholder="0"
-                className="bg-background"
-                required
-              />
+              <div className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-md">
+                <span className="text-sm font-semibold text-gray-900">
+                  {calculateTotalAmount()} 원
+                </span>
+              </div>
             </div>
             <div className="space-y-4 sm:col-span-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-medium text-foreground">
-                  납품처 및 수량
-                </Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addDeliveryDestination}
-                  className="text-xs bg-transparent"
-                >
-                  + 납품처 추가
-                </Button>
-              </div>
+              <Label className="text-sm font-medium text-foreground">
+                납품처 및 수량
+              </Label>
               <div className="space-y-3">
-                {deliveryDestinations.map((dest, index) => (
-                  <div key={index} className="flex gap-3">
+                {Object.entries(deliveryDestinations).map(([location, quantity]) => (
+                  <div key={location} className="flex gap-3 items-center">
+                    <div className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-md">
+                      <span className="text-sm font-medium text-gray-700">{location}</span>
+                    </div>
                     <Input
-                      placeholder="납품처명"
-                      value={dest.name}
-                      onChange={(e) => {
-                        const newDests = [...deliveryDestinations];
-                        newDests[index].name = e.target.value;
-                        setDeliveryDestinations(newDests);
-                      }}
-                      className="flex-1 bg-background"
-                    />
-                    <Input
-                      placeholder="수량"
+                      placeholder="수량 (망)"
                       type="number"
-                      value={dest.quantity}
-                      onChange={(e) => {
-                        const newDests = [...deliveryDestinations];
-                        newDests[index].quantity = e.target.value;
-                        setDeliveryDestinations(newDests);
-                      }}
-                      className="w-32 bg-background"
+                      value={quantity}
+                      onChange={(e) => updateDeliveryQuantity(location, e.target.value)}
+                      className="w-40 bg-background"
                     />
-                    {deliveryDestinations.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeDeliveryDestination(index)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        삭제
-                      </Button>
-                    )}
                   </div>
                 ))}
               </div>
@@ -412,19 +497,19 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-6">
-          <div className="grid gap-6 sm:grid-cols-3">
+          <div className="space-y-6">
             <div className="space-y-3">
               <Label className="text-sm font-medium text-foreground">
                 색상
               </Label>
-              <RadioGroup defaultValue="medium">
+              <RadioGroup value={colorQuality} onValueChange={setColorQuality} className="flex gap-6">
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="high" id="color-high" />
                   <Label
                     htmlFor="color-high"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    상
+                    상 (3점)
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -433,7 +518,7 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
                     htmlFor="color-medium"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    중
+                    중 (2점)
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -442,7 +527,7 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
                     htmlFor="color-low"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    하
+                    하 (1점)
                   </Label>
                 </div>
               </RadioGroup>
@@ -451,14 +536,14 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
               <Label className="text-sm font-medium text-foreground">
                 점도
               </Label>
-              <RadioGroup defaultValue="medium">
+              <RadioGroup value={viscosityQuality} onValueChange={setViscosityQuality} className="flex gap-6">
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="high" id="viscosity-high" />
                   <Label
                     htmlFor="viscosity-high"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    상
+                    상 (3점)
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -467,7 +552,7 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
                     htmlFor="viscosity-medium"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    중
+                    중 (2점)
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -476,7 +561,7 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
                     htmlFor="viscosity-low"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    하
+                    하 (1점)
                   </Label>
                 </div>
               </RadioGroup>
@@ -485,14 +570,14 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
               <Label className="text-sm font-medium text-foreground">
                 구멍기
               </Label>
-              <RadioGroup defaultValue="medium">
+              <RadioGroup value={holesQuality} onValueChange={setHolesQuality} className="flex gap-6">
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="high" id="holes-high" />
                   <Label
                     htmlFor="holes-high"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    상
+                    상 (3점)
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -501,7 +586,7 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
                     htmlFor="holes-medium"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    중
+                    중 (2점)
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -510,12 +595,36 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
                     htmlFor="holes-low"
                     className="text-sm font-normal text-foreground cursor-pointer"
                   >
-                    하
+                    하 (1점)
                   </Label>
                 </div>
               </RadioGroup>
             </div>
-            <div className="space-y-2 sm:col-span-3">
+
+            {/* 종합점수 */}
+            <div className="space-y-3 pt-4 border-t border-gray-200">
+              <Label className="text-sm font-medium text-foreground">
+                종합점수
+              </Label>
+              <div className="flex items-center gap-3">
+                <div className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-md">
+                  <span className="text-xs text-gray-500">
+                    색상({getQualityScore(colorQuality)}) + 점도({getQualityScore(viscosityQuality)}) + 구멍기({getQualityScore(holesQuality)}) =
+                  </span>
+                  <span className="ml-2 text-sm font-semibold text-gray-900">
+                    {calculateTotalScore()}점 / 9점
+                  </span>
+                </div>
+                <div className="px-4 py-2 bg-gray-50 border-2 border-gray-300 rounded-md min-w-[80px] text-center">
+                  <div className="text-xs text-gray-500 mb-1">등급</div>
+                  <div className="text-xl font-bold text-gray-900">
+                    {getTotalGrade()}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
               <Label
                 htmlFor="quality-notes"
                 className="text-sm font-medium text-foreground"
