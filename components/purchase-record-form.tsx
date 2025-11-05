@@ -33,6 +33,7 @@ interface PurchaseRecordFormProps {
 export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
   const [buyer, setBuyer] = useState("");
   const [seaweedTypes, setSeaweedTypes] = useState<string[]>([]);
+  const [otherSeaweedType, setOtherSeaweedType] = useState("");
   const [purchaseMethods, setPurchaseMethods] = useState<string[]>([]);
   const [hasDocumentation, setHasDocumentation] = useState(false);
   const [deliveryDestinations, setDeliveryDestinations] = useState<
@@ -169,22 +170,34 @@ export function PurchaseRecordForm({ currentUser }: PurchaseRecordFormProps) {
               <Label className="text-sm font-medium text-foreground">
                 물김 종류
               </Label>
-              <div className="flex flex-wrap gap-4">
-                {["돌김", "재래김", "파래김", "매생이"].map((type) => (
-                  <div key={type} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`seaweed-${type}`}
-                      checked={seaweedTypes.includes(type)}
-                      onCheckedChange={() => toggleSeaweedType(type)}
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-4">
+                  {["재래", "파래", "곱창", "돌김", "기타"].map((type) => (
+                    <div key={type} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`seaweed-${type}`}
+                        checked={seaweedTypes.includes(type)}
+                        onCheckedChange={() => toggleSeaweedType(type)}
+                      />
+                      <Label
+                        htmlFor={`seaweed-${type}`}
+                        className="text-sm font-normal text-foreground cursor-pointer"
+                      >
+                        {type}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+                {seaweedTypes.includes("기타") && (
+                  <div className="ml-6">
+                    <Input
+                      placeholder="기타 물김 종류를 입력하세요"
+                      value={otherSeaweedType}
+                      onChange={(e) => setOtherSeaweedType(e.target.value)}
+                      className="max-w-xs bg-background"
                     />
-                    <Label
-                      htmlFor={`seaweed-${type}`}
-                      className="text-sm font-normal text-foreground cursor-pointer"
-                    >
-                      {type}
-                    </Label>
                   </div>
-                ))}
+                )}
               </div>
             </div>
           </div>

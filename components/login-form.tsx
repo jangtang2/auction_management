@@ -6,31 +6,42 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { User, Lock } from "lucide-react"
+import { User, Lock, Loader2 } from "lucide-react"
+import { authAPI } from "@/lib/api/auth"
 
 interface LoginFormProps {
   onLogin: (username: string) => void
 }
 
 export function LoginForm({ onLogin }: LoginFormProps) {
-  const [username, setUsername] = useState("")
+  const [userId, setUserId] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
 
-    if (!username || !password) {
-      setError("사용자명과 비밀번호를 입력해주세요")
+    if (!userId || !password) {
+      setError("아이디와 비밀번호를 입력해주세요")
       return
     }
 
-    // 간단한 인증 (실제 환경에서는 백엔드 API 호출)
-    if (password.length >= 4) {
-      onLogin(username)
-    } else {
-      setError("비밀번호는 최소 4자 이상이어야 합니다")
+    setIsLoading(true)
+
+    try {
+      const response = await authAPI.login({ userId, password })
+
+      if (response.success && response.user) {
+        onLogin(response.user.name)
+      } else {
+        setError(response.error || "로그인에 실패했습니다")
+      }
+    } catch (error) {
+      setError("로그인 중 오류가 발생했습니다")
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -46,18 +57,19 @@ export function LoginForm({ onLogin }: LoginFormProps) {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username" className="flex items-center gap-2">
+              <Label htmlFor="userId" className="flex items-center gap-2">
                 <User className="h-4 w-4" />
-                사용자명
+                아이디
               </Label>
               <Input
-                id="username"
+                id="userId"
                 type="text"
-                placeholder="이름을 입력하세요"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                placeholder="아이디를 입력하세요"
+                value={userId}
+                onChange={(e) => setUserId(e.target.value)}
                 className="w-full"
                 autoFocus
+                disabled={isLoading}
               />
             </div>
 
@@ -73,6 +85,7 @@ export function LoginForm({ onLogin }: LoginFormProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full"
+                disabled={isLoading}
               />
             </div>
 
@@ -82,12 +95,24 @@ export function LoginForm({ onLogin }: LoginFormProps) {
               </div>
             )}
 
-            <Button type="submit" className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700">
-              로그인
+            <Button
+              type="submit"
+              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  로그인 중...
+                </>
+              ) : (
+                "로그인"
+              )}
             </Button>
 
-            <div className="text-xs text-center text-gray-500 mt-4">
-              <p>개발 모드: 아무 사용자명과 4자 이상 비밀번호를 입력하세요</p>
+            <div className="text-xs text-center text-gray-500 mt-4 space-y-1">
+              <p>테스트 계정: hong / 1234</p>
+              <p className="text-gray-400">또는 kim / 1234, lee / 1234</p>
             </div>
           </form>
         </CardContent>
